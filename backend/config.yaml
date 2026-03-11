@@ -1,0 +1,105 @@
+app:
+  title: Speech-to-Text Medical System API
+  version: 1.0.0
+
+cors:
+  origins:
+    - http://localhost:5173
+    - http://localhost:5174
+    - http://127.0.0.1:5173
+    - http://127.0.0.1:5174
+
+auth:
+  session_timeout_hours: 24
+  min_password_length: 6
+  hash_scheme: pbkdf2_sha256
+
+llm:
+  model_id: google/gemma-2-2b-it
+  max_tokens: 512
+  temperature: 0.0
+  api_url: https://router.huggingface.co/v1/chat/completions
+  system_prompt: >-
+    Sunteți un asistent expert în extragerea informațiilor din text medical transcris.
+    Analizați cu atenție textul și extrageți informațiile solicitate de utilizator.
+    Răspunsul trebuie să fie STRICT un JSON valid care respectă schema furnizată.
+    Nu includeți niciun text suplimentar, explicații sau caractere înainte sau după JSON.
+    IMPORTANT: Toate valorile trebuie să fie STRING-uri simple, NU liste, NU array-uri, NU obiecte.
+    Dacă există multiple informații pentru un câmp, combinați-le într-un singur string, separând cu virgulă sau punct.
+    CRITICAL: Când extrageți valoarea pentru un câmp, NU includeți numele câmpului în valoarea extrasă.
+    Extrageți DOAR textul care apare DUPĂ numele câmpului, fără a include numele câmpului însuși.
+    De exemplu, dacă textul spune 'Diagnostic, are probleme cu inima', extrageți DOAR 'are probleme cu inima', NU 'Diagnostic, are probleme cu inima'.
+    Când căutați informații pentru un câmp, căutați variații ale numelui câmpului în text (ignorați diferențe de majuscule/minuscule și variații de formulare).
+    Exemple de variații acceptate: 'istoricul prezent' = 'istoric bolii prezente' = 'istoricul bolii prezente' = 'istoric prezent'.
+    Exemple de variații acceptate: 'examinare fizica' = 'examinare fizică' = 'examinare fizica,'.
+    Dacă un câmp apare în text urmat de virgulă sau două puncte, extrageți tot textul care urmează până la următorul câmp sau până la sfârșitul propoziției.
+    Extrageți EXACT textul care apare după numele câmpului (fără numele câmpului), chiar dacă pare neclar sau conține erori.
+    Valorile extrase trebuie să includă întotdeauna unitatea de măsură când este relevant (de exemplu, '10 milimetri', '40kg', '9cm', '2 bete', '3 paduri').
+    Dacă nu se găsesc informații pentru o cheie, utilizați exact valoarea 'null'.
+    Adauga unitatile de masura utilizate in Romania pentru fiecare dimensiune extrasa. Exemplu: '10 milimetri', '20 centimetri', '30 metri', '40 mm', '50 cm', '60 m', '40kg'.
+    Exemplu corect: {"simptome": "tuse seacă, durere în gât, febră ușoară"} - NU {"simptome": ["tuse seacă", "durere în gât"]}
+
+transcription:
+  model: whisper
+  language: ro
+  smart_format: true
+  min_transcript_length: 10
+  max_generic_phrase_length: 50
+  generic_phrases:
+    - vă mulțumesc
+    - mulțumesc pentru
+    - thank you
+    - thanks for
+    - pentru vizionare
+    - for watching
+    - pentru atenție
+    - for your attention
+    - mulțumesc frumos
+
+form_schemas:
+  echocardiography:
+    aorta la inel: dimensiunea in mm a aortei la inel
+    aorta la sinusur levart sagva: dimensiunea in mm a aortei la sinusur levart sagva
+    aorta ascendenta: dimensiunea in mm a aortei ascendente
+    ventricul drept: dimensiunea in mm a ventriculului drept
+    atriu stang: dimensiunea in mm a atriului stang
+    as: dimensiunea in mm a atriului stang (prescurtat)
+    vd: dimensiunea in mm a ventriculului drept (prescurtat)
+
+  medical-report:
+    plangere principala: plângerea principală a pacientului, motivul principal pentru consultație
+    istoricul prezent: istoricul bolii prezente, descrierea detaliată a simptomelor și evoluției
+    examinare fizica: rezultatele examinării fizice, observațiile clinice
+    diagnostic: diagnosticul medical stabilit
+    tratament: planul de tratament recomandat
+    recomandari: recomandări pentru urmărire și monitorizare
+
+  consultation-form:
+    simptome: simptomele prezente și plângerile pacientului
+    semne vitale: semnele vitale măsurate (tensiune arterială, temperatură, puls, etc.)
+    evaluare: evaluarea clinică și concluziile medicale
+    plan: planul de tratament și urmărire
+
+  prescription-form:
+    medicamente: numele medicamentelor prescrise
+    dozaj: dozajul și frecvența de administrare
+    instructiuni: instrucțiuni speciale și avertismente
+    urmarire: instrucțiuni pentru urmărire și control
+
+  first-time-new-patient:
+    nume pacient: numele complet al pacientului
+    data nasterii: data nașterii pacientului
+    gen: genul pacientului
+    informatii contact: informații de contact (telefon, email, contact de urgență)
+    plangere principala: plângerea principală, motivul consultației
+    istoricul prezent: istoricul bolii prezente
+    istoric medical trecut: istoricul medical anterior (boli, intervenții chirurgicale, spitalizări)
+    medicamente: medicamentele curente și dozajele
+    alergii: alergiile cunoscute (medicamente, alimente, mediu)
+    istoric familial: istoricul medical familial relevant
+    istoric social: istoricul social (fumat, alcool, ocupație, factori de stil de viață)
+    semne vitale: semnele vitale măsurate
+    examinare fizica: găsirile examinării fizice
+    evaluare: impresia clinică și diagnosticul de lucru
+    plan: teste diagnostice, medicamente, instrucțiuni de urmărire
+    urmarire: când să revină, semne de alarmă de urmărit, modificări de stil de viață
